@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+data/all_stocks_5yr.csv
+data/raw/
+artifacts/
+mlruns/
+state/
+*.db
