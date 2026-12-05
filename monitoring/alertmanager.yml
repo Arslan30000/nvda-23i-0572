@@ -1,0 +1,11 @@
+route:
+  receiver: slack
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url_file: /etc/alertmanager/slack_webhook
+        channel: '#mlops-alerts'
+        send_resolved: true

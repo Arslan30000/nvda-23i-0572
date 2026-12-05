@@ -76,3 +76,21 @@ def metrics() -> Response:
     lines.extend((f"nvda_prediction_latency_seconds_sum {sum(agent.latencies)}",
                   f"nvda_prediction_latency_seconds_count {len(agent.latencies)}"))
     return Response("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
+
+
+@app.post("/alerts/test")
+def test_alert() -> dict:
+    """Send a deliberate test alert to the configured Slack incoming webhook."""
+    import urllib.request
+    webhook = os.getenv("SLACK_WEBHOOK_URL")
+    if not webhook:
+        raise HTTPException(503, "SLACK_WEBHOOK_URL is not configured")
+    body = json.dumps({"text": "Stage 4 test alert: NVDA MLOps service is reachable."}).encode()
+    request = urllib.request.Request(webhook, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=5) as result:
+            if result.status != 200:
+                raise HTTPException(502, "Slack webhook rejected test alert")
+    except Exception as exc:
+        raise HTTPException(502, f"Slack delivery failed: {exc}") from exc
+    return {"sent": True}

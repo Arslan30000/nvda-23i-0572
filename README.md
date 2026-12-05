@@ -32,6 +32,18 @@ The verified Stage 2 environment is WSL with Python 3.14.4, DVC 3.67.1 and MLflo
 - Flag distribution drift when the mean absolute return of the latest 20 intervals is outside 0.5–2.0 times the preceding 60; flag outcome drift after 20 matured predictions when Brier exceeds 0.35. These are explicit operational heuristics, not statistical significance claims. Candidate training starts after prediction submission in a background thread. A replacement must beat both smoothed baseline and serving incumbent on chronological validation within 0.002 Brier; otherwise retain the incumbent. Promotion writes a versioned model hash and manifest; a failed/rejected candidate leaves the incumbent serving.
 - The retraining gate and mock behavior need runtime verification on WSL. A local replay does not prove seven-day operation, live central receipts, or delivered Slack alerts.
 
+## Stage 3 WSL verification results
+
+On 2026-12-05 the WSL run passed all 7 unit tests. The local mock replay returned a `PREDICTED` result for `mock-event-001`, HTTP 201 and accepted receipt `local-1`; `/health`, `/ready`, `/prediction/latest`, `/agent/status` and `/metrics` all returned successfully. Later `POLL_FAILED` log rows appeared after the local mock was stopped while the poller was still running. This validates the local mock flow, not live instructor acceptance.
+
+## Stage 4 operations
+
+Compose provides the FastAPI agent, Prometheus, Grafana and Alertmanager, with named persistent volumes. Prometheus scrapes service metrics and alerts on service unavailability, submission failures and drift. Alertmanager uses a private webhook file to send alerts to `#mlops-alerts`. GitHub Actions runs tests and compilation on pushes and pull requests, then builds and publishes the `main` image to GHCR if tests pass. Real Slack delivery requires setting `monitoring/slack_webhook` locally; neither delivery nor public hosting is claimed until verified.
+
+## Stage 4 verification results
+
+On 2026-12-05 the full Docker Compose stack (`app`, `prometheus`, `alertmanager`, `grafana`) built and started cleanly on WSL (`nvda-23i-0572-app-1` healthy on `:8000`, `prometheus` on `:9090`, `alertmanager` on `:9093`, `grafana` on `:3000`). Prometheus actively scraped `GET /metrics` (`200 OK`). `/health` returned `{"status":"ok","roll_no":"23i-0572"}`, `/ready` returned `{"ready":true,"model_version":null}`, `/agent/status` returned `WAITING` with `drift_detected: false`, and `/metrics` exposed `nvda_predictions_total`, `nvda_data_validation_failures_total`, `nvda_drift_detected`, and `nvda_model_retrains_total`.
+
 ## Development roadmap
 
 1. **Foundation:** record requirements and design choices, inspect/derive NVDA data, create isolated Python environment and Git repository.
@@ -51,10 +63,3 @@ The verified Stage 2 environment is WSL with Python 3.14.4, DVC 3.67.1 and MLflo
 ## Assignment source
 
 [Instructor specification](https://github.com/hammadmajeed/mlops_fall_26_open_lab). The instructor's central API must not be contacted during development.
-
-### Stage 3 verification (WSL, 2026-12-05)
-
-- All 7 unit tests passed.
-- Local replay predicted for mock event `mock-event-001`; the mock returned HTTP 201 with receipt `local-1` and status `ACCEPTED`.
-- `/health`, `/ready`, `/prediction/latest`, `/agent/status`, and `/metrics` returned successfully.
-- Later polling errors occurred because the local mock was stopped while the replay service was still running. The local mock result does not represent instructor API acceptance.

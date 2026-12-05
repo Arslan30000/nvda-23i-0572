@@ -1,0 +1,18 @@
+groups:
+  - name: nvda-agent
+    rules:
+      - alert: NvdaServiceDown
+        expr: up{job="nvda-agent"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "NVDA service scrape is down"}
+      - alert: NvdaSubmissionFailures
+        expr: nvda_submission_failures_total > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "NVDA prediction submissions are failing"}
+      - alert: NvdaDriftDetected
+        expr: nvda_drift_detected == 1
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "NVDA input or outcome drift detected"}

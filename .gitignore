@@ -11,3 +11,4 @@ state/
 *.db
 .dvc/cache/
 evidence/*.jsonl
+monitoring/slack_webhook
