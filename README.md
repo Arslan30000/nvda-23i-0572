@@ -4,30 +4,33 @@ An unattended MLOps service for estimating the probability that NVIDIA's next tr
 
 ## Status
 
-Stage 1 is published. Stage 2 has a runnable offline model and validation evidence. DVC and MLflow execution remain pending on a machine with package access; no replay submission, deployed service, or Slack delivery is claimed. The instructor's replay credentials arrive later and must remain outside Git.
+Stages 1 and 2 are published. Stage 2 has two DVC dataset snapshots (`data-v1` with 1,000 rows and `data-v2` with 1,259), a real SQLite-backed MLflow run and an eligible model. Stage 3 implements the unattended offline/replay service, durable event ledger, local API mock, drift checks, retraining gate, and inspection endpoints. The local mock is development-only; instructor replay acceptance, deployed monitoring, Slack delivery and seven-day hosting still require evidence. Instructor credentials remain outside Git.
 
 ## Data provenance
 
 The locally supplied `data/all_stocks_5yr.csv` contains 505 ticker symbols and a `Name` column, unlike the assignment's stated NVDA-only six-column input. `scripts/prepare_data.py` selects only `Name == NVDA`, writes `data/raw/nvda.csv` with `date,open,high,low,close,volume`, and prints its SHA-256. The source has 1,259 NVDA sessions dated 2013-02-08 through 2018-02-07. The original source file is excluded from Git. The derived snapshot is a development artifact.
 
-## Start locally (PowerShell)
+## Development environment
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe scripts/prepare_data.py
-```
-
-Run Stage 2 without optional packages: `python -m unittest discover -s tests -v` and `python scripts/train.py`. Outputs are `artifacts/model.json`, `evidence/stage2_metrics.json`, and `evidence/model_manifest.json`. Install `requirements-mlops.txt` and rerun to create genuine MLflow runs. Docker Compose is required for final deployment; Docker is currently unavailable in this shell.
+The verified Stage 2 environment is WSL with Python 3.14.4, DVC 3.67.1 and MLflow 3.18.0. Install `requirements-mlops.txt` in an isolated environment; the Stage 3 service adds FastAPI and Uvicorn. `data/raw/nvda.csv` is recovered with `dvc pull`, and `scripts/train.py` writes `artifacts/model.json`, `evidence/stage2_metrics.json` and `evidence/model_manifest.json`. Set `DATA_MODE=offline` to inspect without any central API calls; `DATA_MODE=replay` requires `MARKET_API_URL`, `MARKET_API_TOKEN` and `SESSION_ID`. Never commit those values. Docker Compose is planned in Stage 4.
 
 ## Stage 2 experiment and decisions
 
 - Validate exact columns, unique ascending ISO dates, finite positive OHLC within bounds and nonnegative integral volume. Holiday/weekend gaps are allowed. Reject invalid rows rather than silently repair them.
 - Six causal features use completed bars only: one- and five-session return, intraday return, high/low range, current volume versus the prior 20 sessions, and 20-return volatility. The first 20 sessions are warm-up; the final row has features but no label. The label is `next_close > current_close`.
 - Use chronological 70/15/15 train/validation/test portions with one boundary row dropped between partitions so a partition's last label cannot depend on a later partition's first bar. Fit scaling statistics on training rows only. Compare regularized logistic regression penalties 0.01, 0.1 and 1.0 on validation Brier; inspect test exactly once after selection.
-- The baseline is a smoothed training UP rate. A candidate is eligible only if validation Brier is within 0.002 of baseline and validation log loss within 0.01. This tolerates a tiny finite-sample fluctuation but rejects material degradation. Eligibility is not yet service deployment; serving promotion/fallback will be implemented in Stage 3.
+- The baseline is a smoothed training UP rate. A candidate is eligible only if validation Brier is within 0.002 of baseline and validation log loss within 0.01. This tolerates a tiny finite-sample fluctuation but rejects material degradation. Serving promotion uses an additional incumbent comparison in Stage 3.
 - On the supplied extract: 1,259 bars, 865 train / 185 validation / 186 test labeled rows, with two partition boundary labels deliberately unused. Selected L2 penalty 1.0. Validation Brier 0.24880 versus baseline 0.24877; test Brier 0.24497 versus baseline 0.24594. These small differences do not establish financial value or guarantee replay performance. See the machine-readable evidence for accuracy and log loss.
-- DVC must capture an initial 1,000-row prefix and the full changed 1,259-row snapshot on the same `data/raw/nvda.csv` path. The source CSV is retained locally. The planned packaged DVC cache will make both versions retrievable; no DVC claim is made until both versions are pushed and a clean clone passes `dvc pull`.
-- MLflow logging is optional at import time so this bare-Python environment can test the model. With MLflow installed, every penalty gets a real run with parameters, validation metrics, dataset hash and label cutoff. The selected run logs the serialized model artifact. `mlflow: not_logged` in evidence means there is no run yet; rerun after installation and export evidence.
+- DVC tracks an initial 1,000-row prefix and the full 1,259-row snapshot at the same path, tagged `data-v1` and `data-v2`. The `dvc-storage` cache is committed so a clean checkout can retrieve both versions; an independent clean-clone pull is still to be verified.
+- MLflow 3.18 uses SQLite tracking (`mlflow.db`) because its file backend rejects new runs by default. The selected experiment run is `b255c18d7dcd46e2ab4997dbdd9161e9`, linked to DVC MD5 `a95bccd5b9b3a8fbc57db2766cf5979e`. The local database and artifact directory are bundled in `evidence/mlflow_tracking.tar.gz`.
+
+## Stage 3 engineering decisions
+
+- Use `DATA_MODE=offline` by default. Replay requires all three central API settings, polls the session and bars only in replay, and sends authenticated predictions and evidence. `tests/mock_market.py` implements a local contract simulator; its accepted receipts are not instructor acceptance.
+- The SQLite ledger keys predictions by `(session_id, event_id)`, persists the complete JSON payload before posting, and reuses the exact bytes/values on retry and restart. A 200/201 response counts only when its receipt says `ACCEPTED`; permanent authorization, identity or schema errors stop submission retries. The latest prediction, receipt and attempt history remain inspectable in `evidence/`.
+- Validate bar structure and temporal order before predicting; invalid or insufficient data yields an explicit abstention. Preserve each received snapshot, use only completed bars through `as_of`, and log validation/drift/submission decisions in JSONL. `/health`, `/ready`, `/prediction/latest`, `/agent/status` and `/metrics` provide local inspection.
+- Flag distribution drift when the mean absolute return of the latest 20 intervals is outside 0.5–2.0 times the preceding 60; flag outcome drift after 20 matured predictions when Brier exceeds 0.35. These are explicit operational heuristics, not statistical significance claims. Candidate training starts after prediction submission in a background thread. A replacement must beat both smoothed baseline and serving incumbent on chronological validation within 0.002 Brier; otherwise retain the incumbent. Promotion writes a versioned model hash and manifest; a failed/rejected candidate leaves the incumbent serving.
+- The retraining gate and mock behavior need runtime verification on WSL. A local replay does not prove seven-day operation, live central receipts, or delivered Slack alerts.
 
 ## Development roadmap
 

@@ -1,3 +1,5 @@
 # Use Python 3.11 or 3.12; freeze resolved versions after the first successful install.
 dvc>=3,<4
 mlflow>=3,<4
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
