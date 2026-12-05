@@ -1,6 +1,8 @@
 # Engineering decisions | 23i-0572
 
+
 ## Stage 1 and 2
+
 
 - The supplied local CSV has 505 tickers and a `Name` column. Select only NVDA and retain the six required OHLCV columns. Keep the 29 MB source out of Git. The derived 1,259-row extract is a development input.
 - Reject duplicate/nonchronological dates, invalid ISO dates, nonfinite or nonpositive prices, OHLC bounds violations and negative/fractional volume. Weekend and holiday gaps are normal. Invalid observations should trigger a data-quality response, not be silently repaired.
@@ -12,7 +14,10 @@
 - DVC is required for initial and changed snapshots, with an accessible remote or packaged cache. MLflow is required for genuine runs and artifacts. Neither tool ran in the current shell because package download failed (PyPI DNS), so run IDs and DVC revision are null. Do not claim completion from configuration alone.
 - Source and experiment policy will be frozen before replay. The service must never call the instructor API during development. Secrets stay in untracked environment variables.
 
+
 ## Risks and pending decisions
 
-- The repository name differs from the specification's `nvda-<ROLL_NO>` convention. Resolve before final submission while preserving the repository URL history.
+
+- Repository renamed to `nvda-23i-0572` to match the instructor's naming convention. Update all future clone and submission URLs to the canonical path.
 - Stage 3 must prove durable event identity, accepted receipts, drift-triggered retraining, candidate rejection/promotion and fallback. Stage 4 must prove Compose, CI, monitoring, and real Slack alert delivery. Hosting for seven days is still pending.
+
