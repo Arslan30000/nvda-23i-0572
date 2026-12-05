@@ -4,8 +4,9 @@ COPY requirements-mlops.txt .
 RUN pip install --no-cache-dir -r requirements-mlops.txt
 COPY src ./src
 COPY scripts ./scripts
-COPY artifacts ./artifacts
-COPY data/raw/nvda.csv ./data/raw/nvda.csv
-RUN mkdir -p /evidence
+COPY .dvc ./.dvc
+COPY dvc-storage ./dvc-storage
+COPY data/raw/nvda.csv.dvc ./data/raw/nvda.csv.dvc
+RUN mkdir -p artifacts /evidence && dvc pull --no-scm
 EXPOSE 8000
 CMD ["uvicorn", "src.service:app", "--host", "0.0.0.0", "--port", "8000"]
