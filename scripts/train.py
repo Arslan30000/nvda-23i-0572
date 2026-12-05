@@ -37,7 +37,7 @@ def main() -> None:
     data_sha = hashlib.sha256(dataset.read_bytes()).hexdigest()
     pointer = dataset.with_suffix(dataset.suffix + ".dvc")
     pointer_text = pointer.read_text(encoding="utf-8") if pointer.exists() else ""
-    match = re.search(r"^\s+md5:\s+([0-9a-f]{32})\s*$", pointer_text, re.MULTILINE)
+    match = re.search(r"^\s*-?\s*md5:\s+([0-9a-f]{32})\s*$", pointer_text, re.MULTILINE)
     dvc_revision = match.group(1) if match else None
     report = {
         "dataset": "data/raw/nvda.csv", "dataset_sha256": data_sha,
@@ -67,7 +67,7 @@ def main() -> None:
     except ImportError:
         report["mlflow"] = "not_logged: install requirements and rerun"
     else:
-        mlflow.set_tracking_uri((ROOT / "mlruns").as_uri())
+        mlflow.set_tracking_uri("sqlite:///" + str(ROOT / "mlflow.db"))
         mlflow.set_experiment("nvda-direction-offline")
         run_ids = []
         for _, candidate_penalty, candidate, candidate_score in candidates:
