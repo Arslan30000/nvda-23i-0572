@@ -44,6 +44,14 @@ Compose provides the FastAPI agent, Prometheus, Grafana and Alertmanager, with n
 
 On 2026-12-05 the full Docker Compose stack (`app`, `prometheus`, `alertmanager`, `grafana`) built and started cleanly on WSL (`nvda-23i-0572-app-1` healthy on `:8000`, `prometheus` on `:9090`, `alertmanager` on `:9093`, `grafana` on `:3000`). Prometheus actively scraped `GET /metrics` (`200 OK`). `/health` returned `{"status":"ok","roll_no":"23i-0572"}`, `/ready` returned `{"ready":true,"model_version":null}`, `/agent/status` returned `WAITING` with `drift_detected: false`, and `/metrics` exposed `nvda_predictions_total`, `nvda_data_validation_failures_total`, `nvda_drift_detected`, and `nvda_model_retrains_total`. Live Slack delivery was verified via `POST /alerts/test`, delivering `"Stage 4 test alert: NVDA MLOps service is reachable."` to `#mlops-alerts`.
 
+## Stage 5 deployment
+
+The containerized FastAPI service is deployed on Render (`Dockerfile` builds from GitHub, pulls `data/raw/nvda.csv` from `dvc-storage` via `dvc config core.no_scm true && dvc pull`, and trains the initial model on startup if `artifacts/model.json` is absent).
+
+- **Live URL:** `<your-render-url>`
+- **Health check:** `<your-render-url>/health`
+- **Status & Metrics:** `<your-render-url>/agent/status`, `<your-render-url>/metrics`
+
 ## Development roadmap
 
 1. **Foundation:** record requirements and design choices, inspect/derive NVDA data, create isolated Python environment and Git repository.
