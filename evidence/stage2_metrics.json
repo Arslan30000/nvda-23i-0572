@@ -1,0 +1,97 @@
+{
+  "dataset": "data/raw/nvda.csv",
+  "dataset_sha256": "7d6111d0d9ec78b6b310038e1a65dd78ac76769dde5d3c96e46cdef531e17d48",
+  "rows": 1259,
+  "labeled_rows": 1236,
+  "split": {
+    "train": [
+      "2013-03-11",
+      "2016-08-12",
+      865
+    ],
+    "validation": [
+      "2016-08-16",
+      "2017-05-10",
+      185
+    ],
+    "test": [
+      "2017-05-12",
+      "2018-02-06",
+      186
+    ]
+  },
+  "training_label_cutoff": "2016-08-15",
+  "selected_penalty": 1.0,
+  "candidates": [
+    {
+      "penalty": 1.0,
+      "validation": {
+        "n": 185,
+        "up_rate": 0.5351351351351351,
+        "accuracy": 0.5351351351351351,
+        "brier": 0.2487982978105892,
+        "log_loss": 0.690812851946919
+      }
+    },
+    {
+      "penalty": 0.1,
+      "validation": {
+        "n": 185,
+        "up_rate": 0.5351351351351351,
+        "accuracy": 0.5405405405405406,
+        "brier": 0.251840960865699,
+        "log_loss": 0.6988471248256188
+      }
+    },
+    {
+      "penalty": 0.01,
+      "validation": {
+        "n": 185,
+        "up_rate": 0.5351351351351351,
+        "accuracy": 0.518918918918919,
+        "brier": 0.25490116833370713,
+        "log_loss": 0.7090998196553069
+      }
+    }
+  ],
+  "baseline": {
+    "validation": {
+      "n": 185,
+      "up_rate": 0.5351351351351351,
+      "accuracy": 0.5351351351351351,
+      "brier": 0.2487655293795254,
+      "log_loss": 0.6906762034520231
+    },
+    "test": {
+      "n": 186,
+      "up_rate": 0.5752688172043011,
+      "accuracy": 0.5752688172043011,
+      "brier": 0.24593856101206685,
+      "log_loss": 0.6850128878771492
+    }
+  },
+  "model": {
+    "validation": {
+      "n": 185,
+      "up_rate": 0.5351351351351351,
+      "accuracy": 0.5351351351351351,
+      "brier": 0.2487982978105892,
+      "log_loss": 0.690812851946919
+    },
+    "test": {
+      "n": 186,
+      "up_rate": 0.5752688172043011,
+      "accuracy": 0.5752688172043011,
+      "brier": 0.244966943403456,
+      "log_loss": 0.6830466504151911
+    }
+  },
+  "model_sha256": "2a9f9d2318484edaaef0d6826f4e57097622c85e015bdde1b02ab84109b1a71f",
+  "next_session_probability_up": 0.5480941476642651,
+  "promotion": {
+    "decision": "eligible",
+    "rule": "validation Brier <= training-prevalence baseline + 0.002 and log loss <= baseline + 0.01",
+    "note": "Eligibility is a development gate; service deployment and fallback are Stage 3."
+  },
+  "mlflow": "not_logged: install requirements and rerun"
+}
