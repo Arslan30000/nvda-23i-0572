@@ -17,3 +17,10 @@
 - Repository renamed to `nvda-23i-0572` to match the instructor's naming convention. Update all future clone and submission URLs to the canonical path.
 - Stage 3 uses a SQLite event ledger keyed by session and event. Persist the exact payload before posting and record every attempt and accepted receipt. Invalid bars cause abstention; data drift is a 20/60 absolute-return ratio outside [0.5, 2.0], and outcome drift is Brier > 0.35 after 20 matured predictions. A background candidate must pass chronological baseline and incumbent Brier gates, retaining the incumbent on rejection or failure. The local mock validates this contract without contacting instructor systems. Full runtime verification and instructor receipts remain pending.
 - Stage 4 must prove Compose, CI, monitoring and real Slack alert delivery. Stage 5 must prove seven-day hosting and external reachability.
+
+## Stage 4
+
+- Containerized the FastAPI agent, Prometheus, Alertmanager, and Grafana with Docker Compose using named persistent volumes (`evidence`, `prometheus`, `grafana`) and read-only monitoring configs.
+- Configured Alertmanager to read the Slack incoming webhook from `SLACK_WEBHOOK_FILE` (`./monitoring/slack_webhook`, untracked) and `/alerts/test` in `src/service.py` to read `SLACK_WEBHOOK_URL` from `.env` (untracked), keeping all secrets out of Git.
+- Verified local Compose startup, Prometheus scraping of `/metrics`, and live Slack delivery via `POST /alerts/test` to `#mlops-alerts` on 2026-12-05.
+- GitHub Actions (`.github/workflows/ci.yml`) runs tests and builds/publishes versioned images to GHCR on `main`.
