@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,8 +35,13 @@ def main() -> None:
     model_path.write_bytes(model_bytes)
     model_sha = hashlib.sha256(model_bytes).hexdigest()
     data_sha = hashlib.sha256(dataset.read_bytes()).hexdigest()
+    pointer = dataset.with_suffix(dataset.suffix + ".dvc")
+    pointer_text = pointer.read_text(encoding="utf-8") if pointer.exists() else ""
+    match = re.search(r"^\s+md5:\s+([0-9a-f]{32})\s*$", pointer_text, re.MULTILINE)
+    dvc_revision = match.group(1) if match else None
     report = {
         "dataset": "data/raw/nvda.csv", "dataset_sha256": data_sha,
+        "dvc_revision": dvc_revision,
         "rows": len(bars), "labeled_rows": len(training) + len(validation) + len(test),
         "split": {"train": [training[0]["as_of"], training[-1]["as_of"], len(training)],
                   "validation": [validation[0]["as_of"], validation[-1]["as_of"], len(validation)],
@@ -69,7 +75,8 @@ def main() -> None:
                 mlflow.log_params({"penalty": candidate_penalty, "epochs": candidate["epochs"],
                                    "features": ",".join(candidate["features"]), "split": "70-15-15 chronological"})
                 mlflow.log_metrics({f"validation_{k}": v for k, v in candidate_score.items()})
-                mlflow.set_tags({"dataset_sha256": data_sha, "training_label_cutoff": training[-1]["label_date"]})
+                mlflow.set_tags({"dataset_sha256": data_sha, "dvc_revision": dvc_revision or "untracked",
+                                 "training_label_cutoff": training[-1]["label_date"]})
                 mlflow.log_artifact(str(model_path)) if candidate_penalty == penalty else None
                 run_ids.append({"penalty": candidate_penalty, "run_id": run.info.run_id})
         report["mlflow"] = {"runs": run_ids, "selected_run_id": next(
@@ -79,7 +86,7 @@ def main() -> None:
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     manifest = {"model_version": f"nvda-logistic-{model_sha[:12]}", "model_path": "artifacts/model.json",
                 "model_sha256": model_sha, "trained_through": model["trained_through"],
-                "data_sha256": data_sha, "dvc_revision": None,
+                "data_sha256": data_sha, "dvc_revision": dvc_revision,
                 "mlflow_run_id": report["mlflow"].get("selected_run_id") if isinstance(report["mlflow"], dict) else None,
                 "validation_metrics": validation_score, "promotion": report["promotion"]}
     (report_path.parent / "model_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
