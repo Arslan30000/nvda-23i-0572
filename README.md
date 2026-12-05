@@ -51,3 +51,10 @@ The verified Stage 2 environment is WSL with Python 3.14.4, DVC 3.67.1 and MLflo
 ## Assignment source
 
 [Instructor specification](https://github.com/hammadmajeed/mlops_fall_26_open_lab). The instructor's central API must not be contacted during development.
+
+### Stage 3 verification (WSL, 2026-12-05)
+
+- All 7 unit tests passed.
+- Local replay predicted for mock event `mock-event-001`; the mock returned HTTP 201 with receipt `local-1` and status `ACCEPTED`.
+- `/health`, `/ready`, `/prediction/latest`, `/agent/status`, and `/metrics` returned successfully.
+- Later polling errors occurred because the local mock was stopped while the replay service was still running. The local mock result does not represent instructor API acceptance.
